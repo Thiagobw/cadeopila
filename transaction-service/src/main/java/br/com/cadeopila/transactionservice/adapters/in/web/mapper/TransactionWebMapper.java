@@ -6,8 +6,10 @@ import br.com.cadeopila.transactionservice.adapters.in.web.dto.CreateTransaction
 import br.com.cadeopila.transactionservice.adapters.in.web.dto.ExchangeQuoteResponse;
 import br.com.cadeopila.transactionservice.adapters.in.web.dto.ExchangeResponse;
 import br.com.cadeopila.transactionservice.adapters.in.web.dto.TransactionResponse;
+import br.com.cadeopila.transactionservice.adapters.in.web.dto.TransactionSummaryResponse;
 import br.com.cadeopila.transactionservice.adapters.in.web.dto.UpdateTransactionMetadataRequest;
 import br.com.cadeopila.transactionservice.core.domain.Transaction;
+import br.com.cadeopila.transactionservice.core.domain.TransactionSummary;
 import br.com.cadeopila.transactionservice.core.ports.in.CreateTransactionUseCase;
 import br.com.cadeopila.transactionservice.core.ports.in.UpdateTransactionMetadataUseCase;
 import org.springframework.stereotype.Component;
@@ -63,6 +65,16 @@ public class TransactionWebMapper {
                 transaction.getCreatedAt(),
                 transaction.getUpdatedAt(),
                 toExchange(transaction));
+    }
+
+    public TransactionSummaryResponse toSummaryResponse(TransactionSummary summary) {
+        return new TransactionSummaryResponse(
+                summary.approvedCount(),
+                summary.approvedTotalAmount(),
+                summary.rejectedCount(),
+                summary.rejectedTotalAmount(),
+                summary.maxApprovedAmount(),
+                summary.minApprovedAmount());
     }
 
     private ExchangeResponse toExchange(Transaction transaction) {

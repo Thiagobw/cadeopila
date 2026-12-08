@@ -3,6 +3,7 @@ package br.com.cadeopila.transactionservice.core.ports.out;
 import br.com.cadeopila.transactionservice.core.domain.AnalyticsRow;
 import br.com.cadeopila.transactionservice.core.domain.PageResult;
 import br.com.cadeopila.transactionservice.core.domain.Transaction;
+import br.com.cadeopila.transactionservice.core.domain.TransactionFilter;
 import br.com.cadeopila.transactionservice.core.domain.TransactionQuery;
 
 import java.math.BigDecimal;
@@ -53,4 +54,7 @@ public interface TransactionRepositoryPort {
      * tem colunas de status/motivo) e ordena por {@code occurredAt} crescente. Nunca retorna {@code null}.
      */
     List<Transaction> findActiveForReport(UUID userId, LocalDate from, LocalDate to);
+
+    /** Retorna todas as transações ativas que casam com o filtro, sem paginação. Nunca retorna null. */
+    List<Transaction> findAllMatching(TransactionFilter filter);
 }

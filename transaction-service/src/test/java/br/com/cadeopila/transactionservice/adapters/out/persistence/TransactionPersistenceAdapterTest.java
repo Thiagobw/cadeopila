@@ -10,6 +10,7 @@ import br.com.cadeopila.transactionservice.core.domain.RejectionReason;
 import br.com.cadeopila.transactionservice.core.domain.Transaction;
 import br.com.cadeopila.transactionservice.core.domain.TransactionCategory;
 import br.com.cadeopila.transactionservice.core.domain.TransactionQuery;
+import br.com.cadeopila.transactionservice.core.domain.TransactionFilter;
 import br.com.cadeopila.transactionservice.core.domain.TransactionStatus;
 import br.com.cadeopila.transactionservice.core.domain.TransactionType;
 import br.com.cadeopila.transactionservice.core.ports.out.TransactionRepositoryPort;
@@ -353,5 +354,83 @@ class TransactionPersistenceAdapterTest {
         return Transaction.rehydrate(null, sender, destination, TransactionType.TRANSFER, new BigDecimal(amount),
                 "Transferência", TransactionCategory.OTHER, TransactionStatus.APPROVED, null, occurredAt,
                 List.of(), NOW, NOW, NOW, 0L);
+    }
+
+    // ---- findAllMatching ----
+
+    private static final ZoneId SP = ZoneId.of("America/Sao_Paulo");
+
+    private Instant at(java.time.LocalDate d, int h, int m, int s) {
+        return d.atTime(h, m, s).atZone(SP).toInstant();
+    }
+
+    private TransactionFilter filter(TransactionType type, TransactionStatus status,
+                                     java.time.LocalDate from, java.time.LocalDate to) {
+        return new TransactionFilter(USER_A, type, status, from, to);
+    }
+
+    @Test
+    @DisplayName("findAllMatching deve filtrar por userId")
+    void findAllMatchingFiltraPorUsuario() {
+        adapter.save(approvedDeposit(USER_A, "10.00", IN_WINDOW));
+        adapter.save(approvedDeposit(USER_B, "20.00", IN_WINDOW));
+        entityManager.flush();
+
+        var result = adapter.findAllMatching(filter(null, null, null, null));
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getUserId()).isEqualTo(USER_A);
+    }
+
+    @Test
+    @DisplayName("findAllMatching deve ignorar soft-deleted")
+    void findAllMatchingIgnoraExcluidas() {
+        adapter.save(approvedDeposit(USER_A, "10.00", IN_WINDOW));
+        adapter.save(deletedApprovedTransfer(USER_A, "50.00", IN_WINDOW));
+        entityManager.flush();
+
+        assertThat(adapter.findAllMatching(filter(null, null, null, null))).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("findAllMatching deve respeitar type e status")
+    void findAllMatchingRespeitaTypeEStatus() {
+        adapter.save(approvedDeposit(USER_A, "10.00", IN_WINDOW));
+        adapter.save(approvedWithdrawal(USER_A, "5.00", IN_WINDOW));
+        adapter.save(rejectedWithdrawal(USER_A, "7.00", IN_WINDOW));
+        entityManager.flush();
+
+        assertThat(adapter.findAllMatching(filter(TransactionType.WITHDRAWAL, null, null, null))).hasSize(2);
+        assertThat(adapter.findAllMatching(filter(null, TransactionStatus.REJECTED, null, null))).hasSize(1);
+        assertThat(adapter.findAllMatching(
+                filter(TransactionType.WITHDRAWAL, TransactionStatus.APPROVED, null, null))).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("findAllMatching deve ter período inclusivo nas duas pontas (fuso America/Sao_Paulo)")
+    void findAllMatchingPeriodoInclusivo() {
+        var from = java.time.LocalDate.of(2026, 11, 10);
+        var to = java.time.LocalDate.of(2026, 11, 12);
+        adapter.save(approvedDeposit(USER_A, "1.00", at(from.minusDays(1), 23, 59, 59)));
+        adapter.save(approvedDeposit(USER_A, "2.00", at(from, 0, 0, 0)));
+        adapter.save(approvedDeposit(USER_A, "3.00", at(to, 23, 59, 59)));
+        adapter.save(approvedDeposit(USER_A, "4.00", at(to.plusDays(1), 0, 0, 0)));
+        entityManager.flush();
+
+        var result = adapter.findAllMatching(filter(null, null, from, to));
+
+        assertThat(result).extracting(t -> t.getAmount().toPlainString())
+                .containsExactlyInAnyOrder("2.00", "3.00");
+    }
+
+    @Test
+    @DisplayName("findAllMatching sem período deve trazer tudo do usuário")
+    void findAllMatchingSemPeriodoTrazTudo() {
+        adapter.save(approvedDeposit(USER_A, "1.00", BEFORE_WINDOW));
+        adapter.save(approvedDeposit(USER_A, "2.00", IN_WINDOW));
+        adapter.save(approvedDeposit(USER_A, "3.00", AFTER_WINDOW));
+        entityManager.flush();
+
+        assertThat(adapter.findAllMatching(filter(null, null, null, null))).hasSize(3);
     }
 }

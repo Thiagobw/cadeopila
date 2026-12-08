@@ -1,6 +1,6 @@
 package br.com.cadeopila.transactionservice.adapters.out.persistence;
 
-import br.com.cadeopila.transactionservice.core.domain.TransactionQuery;
+import br.com.cadeopila.transactionservice.core.domain.TransactionFilter;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -17,24 +17,24 @@ final class TransactionSpecifications {
     private TransactionSpecifications() {
     }
 
-    static Specification<TransactionJpaEntity> matching(TransactionQuery query, ZoneId zoneId) {
+    static Specification<TransactionJpaEntity> matching(TransactionFilter filter, ZoneId zoneId) {
         return (root, criteriaQuery, cb) -> {
             var predicates = new ArrayList<Predicate>();
-            predicates.add(cb.equal(root.get("userId"), query.userId()));
+            predicates.add(cb.equal(root.get("userId"), filter.userId()));
             predicates.add(cb.isNull(root.get("deletedAt")));
-            if (query.type() != null) {
-                predicates.add(cb.equal(root.get("type"), query.type()));
+            if (filter.type() != null) {
+                predicates.add(cb.equal(root.get("type"), filter.type()));
             }
-            if (query.status() != null) {
-                predicates.add(cb.equal(root.get("status"), query.status()));
+            if (filter.status() != null) {
+                predicates.add(cb.equal(root.get("status"), filter.status()));
             }
-            if (query.from() != null) {
+            if (filter.from() != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("occurredAt"),
-                        query.from().atStartOfDay(zoneId).toInstant()));
+                        filter.from().atStartOfDay(zoneId).toInstant()));
             }
-            if (query.to() != null) {
+            if (filter.to() != null) {
                 predicates.add(cb.lessThan(root.get("occurredAt"),
-                        query.to().plusDays(1).atStartOfDay(zoneId).toInstant()));
+                        filter.to().plusDays(1).atStartOfDay(zoneId).toInstant()));
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
