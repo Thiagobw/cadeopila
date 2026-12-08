@@ -51,6 +51,9 @@ build/
 .claude/
 .mcp.json
 
+### Serena (LSP / MCP) ###
+.serena/
+
 ### environment variables ###
 .env
 .env.*
