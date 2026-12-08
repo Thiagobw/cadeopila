@@ -5,6 +5,7 @@ import br.com.cadeopila.transactionservice.core.domain.AnalyticsRow;
 import br.com.cadeopila.transactionservice.core.domain.CategoryLevel1;
 import br.com.cadeopila.transactionservice.core.domain.PageResult;
 import br.com.cadeopila.transactionservice.core.domain.Transaction;
+import br.com.cadeopila.transactionservice.core.domain.TransactionFilter;
 import br.com.cadeopila.transactionservice.core.domain.TransactionQuery;
 import br.com.cadeopila.transactionservice.core.domain.TransactionStatus;
 import br.com.cadeopila.transactionservice.core.domain.TransactionType;
@@ -64,10 +65,17 @@ public class TransactionPersistenceAdapter implements TransactionRepositoryPort 
     @Transactional(readOnly = true)
     public PageResult<Transaction> search(TransactionQuery query) {
         var pageable = PageRequest.of(query.page().page(), query.page().size(), DEFAULT_SORT);
-        var page = jpaRepository.findAll(TransactionSpecifications.matching(query, zoneId), pageable);
+        var page = jpaRepository.findAll(TransactionSpecifications.matching(query.filter(), zoneId), pageable);
         var content = page.getContent().stream().map(mapper::toDomain).toList();
         return new PageResult<>(content, page.getTotalElements(), page.getTotalPages(),
                 query.page().page(), query.page().size());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Transaction> findAllMatching(TransactionFilter filter) {
+        return jpaRepository.findAll(TransactionSpecifications.matching(filter, zoneId), DEFAULT_SORT)
+                .stream().map(mapper::toDomain).toList();
     }
 
     @Override
@@ -97,9 +105,9 @@ public class TransactionPersistenceAdapter implements TransactionRepositoryPort 
     public List<Transaction> findActiveForReport(UUID userId, LocalDate from, LocalDate to) {
         // Reusa a Specification de filtro (usuário/período, exclui soft-deleted) sem tipo/status — assim
         // o relatório traz APPROVED e REJECTED. A validação de período (from > to) vem do próprio
-        // TransactionQuery. Sem Pageable: o relatório exporta todas as linhas do período.
-        var query = new TransactionQuery(userId, null, null, from, to, null);
-        return jpaRepository.findAll(TransactionSpecifications.matching(query, zoneId), REPORT_SORT)
+        // TransactionFilter. Sem Pageable: o relatório exporta todas as linhas do período.
+        var filter = new TransactionFilter(userId, null, null, from, to);
+        return jpaRepository.findAll(TransactionSpecifications.matching(filter, zoneId), REPORT_SORT)
                 .stream()
                 .map(mapper::toDomain)
                 .toList();

@@ -7,6 +7,8 @@ Este documento cobre duas coisas para a apresentação:
 2. **Como preencher os campos do Swagger** nas rotas de **Relatório** e **Análise de Despesas** para executar
    sem erro.
 
+> Para testar o endpoint de resumo (`/transactions/summary`) com dados determinísticos, veja [BASE-TESTE-SUMMARY.md](BASE-TESTE-SUMMARY.md).
+
 > As instruções de "como subir o ambiente" (Docker, `.env`, MockAPI) ficam no
 > [README da raiz](../../README.md). Aqui tratamos só do seed de demonstração e do uso das rotas.
 
@@ -92,6 +94,8 @@ Exporta as transações do usuário (inclui **APROVADAS e REJEITADAS**; exclui a
 
 > Dica: como o seed **espalha as transações pelo ano**, o padrão (mês atual) mostra só novembro. Para o
 > relatório vir "cheio", informe `from=2026-01-01` e `to=2026-12-31`.
+
+> Rota relacionada: `GET /api/v1/transactions/summary` devolve o resumo consolidado (contagem/soma de aprovadas e rejeitadas, maior e menor aprovada) com os mesmos filtros opcionais da listagem (`type`, `status`, `from`, `to`).
 
 ### 2.2 Análise de Despesas — `GET /api/v1/analytics/expenses/summary`
 
