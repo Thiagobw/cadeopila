@@ -37,8 +37,8 @@ public class UserBatchController {
                     + "name,email,cpf,password. Tolera BOM UTF-8 e separador ';' ou ','. "
                     + "Linhas inválidas (CPF/e-mail inválido, duplicado) são rejeitadas individualmente "
                     + "sem interromper a importação; o corpo traz o total de sucesso/falha, a lista "
-                    + "'createdUsers' com o id (UUID) e o e-mail de cada usuário criado — para espelhar na "
-                    + "MockAPI sem outra consulta — e os erros por linha.")
+                    + "'created' (linha, id e e-mail de cada usuário criado — útil para semear a MockAPI) "
+                    + "e os erros por linha.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Importação processada (ver resumo no corpo)"),
             @ApiResponse(responseCode = "400", description = "Arquivo ausente, vazio ou com cabeçalho inválido")

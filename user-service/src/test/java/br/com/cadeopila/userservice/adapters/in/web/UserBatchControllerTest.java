@@ -34,13 +34,15 @@ class UserBatchControllerTest {
     private ImportUsersUseCase importUsers;
 
     @Test
-    @DisplayName("POST /batch devolve 200 com o resumo, incluindo os ids/emails criados e os erros por linha")
+    @DisplayName("POST /batch devolve 200 com o resumo, created[] (id+e-mail) e os erros por linha")
     void importDevolveResumo() throws Exception {
         var anaId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        var brunoId = UUID.fromString("22222222-2222-2222-2222-222222222222");
         when(csvParser.parse(any())).thenReturn(List.of());
         when(importUsers.importUsers(any())).thenReturn(
                 ImportResult.of(3, 2,
-                        List.of(new ImportResult.CreatedUser(anaId, "ana@email.com")),
+                        List.of(new ImportResult.Created(2, anaId, "ana@email.com"),
+                                new ImportResult.Created(3, brunoId, "bruno@email.com")),
                         List.of(new ImportResult.LineError(4, "Email deve ser válido"))));
 
         var file = new MockMultipartFile("file", "usuarios.csv", "text/csv",
@@ -51,8 +53,10 @@ class UserBatchControllerTest {
                 .andExpect(jsonPath("$.totalProcessed").value(3))
                 .andExpect(jsonPath("$.totalSuccess").value(2))
                 .andExpect(jsonPath("$.totalFailed").value(1))
-                .andExpect(jsonPath("$.createdUsers[0].id").value(anaId.toString()))
-                .andExpect(jsonPath("$.createdUsers[0].email").value("ana@email.com"))
+                .andExpect(jsonPath("$.created[0].line").value(2))
+                .andExpect(jsonPath("$.created[0].id").value(anaId.toString()))
+                .andExpect(jsonPath("$.created[0].email").value("ana@email.com"))
+                .andExpect(jsonPath("$.created[1].id").value(brunoId.toString()))
                 .andExpect(jsonPath("$.errors[0].line").value(4));
     }
 }
