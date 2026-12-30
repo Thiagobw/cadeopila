@@ -1,0 +1,30 @@
+# Build output
+target/
+
+# VCS
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Docker files (not needed inside the build context)
+Dockerfile
+.dockerignore
+
+# Docs
+*.md
+
+# Env / secrets
+.env*
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
