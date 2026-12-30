@@ -3,3 +3,6 @@
 
 # Comportamento padrão para os demais arquivos
 *           text=auto
+
+# Garante LF no template de variaveis (lido por Docker Compose / shells Linux)
+.env.example text eol=lf
